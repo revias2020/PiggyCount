@@ -9,6 +9,7 @@ import '../../services/ai/speech_engine_preference.dart';
 import '../../styles/tokens.dart';
 import '../../widgets/ai/ai_setup_helpers.dart';
 import '../../widgets/page_status.dart';
+import 'ai_prompt_manage_page.dart';
 import 'ai_provider_manage_page.dart';
 import '../../widgets/pig_toast.dart';
 
@@ -41,31 +42,59 @@ class AiSettingsPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: PigTokens.spaceMd),
                 aiSectionCard(
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(
-                      Icons.cloud_outlined,
-                      color: PigTokens.primary,
-                    ),
-                    title: const Text(
-                      '服务商管理',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text(
-                      '$keyed/${AiProviderStore.maxCustomProviders} 已配置Key',
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const AiProviderManagePage(),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(
+                          Icons.cloud_outlined,
+                          color: PigTokens.primary,
                         ),
-                      );
-                      ref.invalidate(aiProvidersListProvider);
-                      ref.invalidate(aiCapabilityBindingProvider);
-                      ref.invalidate(aiMineSubtitleProvider);
-                    },
+                        title: const Text(
+                          '服务商管理',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(
+                          '$keyed/${AiProviderStore.maxCustomProviders} 已配置Key',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const AiProviderManagePage(),
+                            ),
+                          );
+                          ref.invalidate(aiProvidersListProvider);
+                          ref.invalidate(aiCapabilityBindingProvider);
+                          ref.invalidate(aiMineSubtitleProvider);
+                        },
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(
+                          Icons.notes_outlined,
+                          color: PigTokens.primary,
+                        ),
+                        title: const Text(
+                          '提示词管理',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: const Text(
+                          '自定义提取提示词与 BILL_GUARD',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const AiPromptManagePage(),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: PigTokens.spaceMd),

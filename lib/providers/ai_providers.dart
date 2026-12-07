@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../ai/ai_provider_config.dart';
 import '../ai/ai_provider_store.dart';
 import '../ai/extraction_engine.dart';
+import '../ai/prompt_template_store.dart';
 import '../services/ai/ai_bookkeeper.dart';
 import '../services/ai/bill_creation_service.dart';
 import '../services/ai/offline_asr_model_store.dart';
@@ -12,6 +13,8 @@ import '../services/automation/share_after_action.dart';
 import 'database_provider.dart';
 
 final aiProviderStoreProvider = Provider((ref) => AiProviderStore());
+
+final promptTemplateStoreProvider = Provider((ref) => PromptTemplateStore());
 
 final aiProvidersListProvider =
     FutureProvider<List<AiServiceProvider>>((ref) {
@@ -36,6 +39,7 @@ final textCapabilityReadyProvider = FutureProvider<bool>((ref) {
 final extractionEngineProvider = Provider((ref) {
   return AiExtractionEngine(
     providerStore: ref.watch(aiProviderStoreProvider),
+    promptStore: ref.watch(promptTemplateStoreProvider),
   );
 });
 

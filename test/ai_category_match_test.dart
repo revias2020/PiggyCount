@@ -66,5 +66,7 @@ void main() {
     expect(prompt, contains('先定主类'));
     expect(prompt, contains('- 餐饮：餐饮、餐饮-午餐'));
     expect(prompt, contains('- 交通：交通'));
+    expect(prompt, contains('currency'));
+    expect(prompt, contains('起点-终点'));
   });
 }

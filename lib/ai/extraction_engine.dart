@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../services/ai/exchange_rate_service.dart';
 import '../services/system/logger_service.dart';
 import 'ai_provider_config.dart';
 import 'ai_provider_store.dart';
@@ -9,6 +10,7 @@ import 'extraction_context.dart';
 import 'json_response_parser.dart';
 import 'openai_compatible_client.dart';
 import 'prompt_builder.dart';
+import 'prompt_template_store.dart';
 
 /// 从文本/图片提取 [BillInfo]；不落库。按能力绑定解析服务商（ADR-009）。
 class AiExtractionEngine {
@@ -16,29 +18,37 @@ class AiExtractionEngine {
     AiProviderStore? providerStore,
     OpenAiCompatibleClient? client,
     PromptBuilder? promptBuilder,
+    PromptTemplateStore? promptStore,
     JsonResponseParser? parser,
+    ExchangeRateService? exchangeRates,
   })  : _store = providerStore ?? AiProviderStore(),
         _client = client ?? OpenAiCompatibleClient(),
         _prompts = promptBuilder ?? const PromptBuilder(),
-        _parser = parser ?? const JsonResponseParser();
+        _promptStore = promptStore ?? PromptTemplateStore(),
+        _parser = parser ?? const JsonResponseParser(),
+        _fx = exchangeRates ?? ExchangeRateService();
 
   final AiProviderStore _store;
   final OpenAiCompatibleClient _client;
   final PromptBuilder _prompts;
+  final PromptTemplateStore _promptStore;
   final JsonResponseParser _parser;
+  final ExchangeRateService _fx;
 
   Future<List<BillInfo>> extractFromText({
     required String text,
     required AiExtractionContext context,
   }) async {
     final provider = await _store.resolve(AiCapabilityKind.text);
+    final custom = await _promptStore.load();
     final prompt = _prompts.build(
       context: context,
       inputSource: '从以下用户描述中',
       userText: text,
+      template: custom.template,
     );
     final raw = await _client.chat(provider: provider, userPrompt: prompt);
-    return _parser.parse(raw);
+    return _fx.convertAllToCny(_parser.parse(raw));
   }
 
   /// 前台图片识别：每服务商仅 1 次；失败立即切换下一已测通候选（ADR-055）。
@@ -65,9 +75,11 @@ class AiExtractionEngine {
     String format = 'wav',
   }) async {
     final provider = await _store.resolve(AiCapabilityKind.voice);
+    final custom = await _promptStore.load();
     final prompt = _prompts.build(
       context: context,
       inputSource: '分析用户口述的记账内容，从中',
+      template: custom.template,
     );
     final raw = await _client.voice(
       provider: provider,
@@ -75,7 +87,7 @@ class AiExtractionEngine {
       prompt: prompt,
       format: format,
     );
-    return _parser.parse(raw);
+    return _fx.convertAllToCny(_parser.parse(raw));
   }
 
   /// 后台直存：每已测通服务商仅 1 次；失败立即换下一候选（ADR-072；对齐 ADR-055）。
@@ -112,10 +124,12 @@ class AiExtractionEngine {
       );
     }
 
+    final custom = await _promptStore.load();
     final prompt = _prompts.build(
       context: context,
       inputSource: '分析支付账单截图，从中',
-      billGuard: PromptBuilder.billGuardForImage,
+      billGuard: custom.billGuard,
+      template: custom.template,
     );
 
     Object? lastError;
@@ -131,7 +145,7 @@ class AiExtractionEngine {
           prompt: prompt,
           mimeType: mimeType,
         );
-        return _parser.parse(raw);
+        return _fx.convertAllToCny(_parser.parse(raw));
       } catch (e) {
         lastError = e;
         if (mayRecreateOnTransport && isAiTransportFailure(e)) {

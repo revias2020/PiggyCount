@@ -12,6 +12,7 @@ class SuggestedTag {
 class BillInfo {
   const BillInfo({
     this.amount,
+    this.currency,
     this.time,
     this.note,
     this.category,
@@ -22,6 +23,9 @@ class BillInfo {
 
   /// 正数金额；符号由 [type] 决定。
   final double? amount;
+
+  /// ISO 货币码（如 USD）；空/CNY 表示人民币。
+  final String? currency;
   final DateTime? time;
   final String? note;
   final String? category;
@@ -31,6 +35,7 @@ class BillInfo {
 
   BillInfo copyWith({
     double? amount,
+    String? currency,
     DateTime? time,
     String? note,
     String? category,
@@ -40,6 +45,7 @@ class BillInfo {
   }) {
     return BillInfo(
       amount: amount ?? this.amount,
+      currency: currency ?? this.currency,
       time: time ?? this.time,
       note: note ?? this.note,
       category: category ?? this.category,
@@ -63,6 +69,7 @@ class BillInfo {
 
     return BillInfo(
       amount: amount,
+      currency: _parseCurrency(json['currency']),
       time: _parseTime(json['time']),
       note: json['note'] as String? ?? json['merchant'] as String?,
       category: json['category'] as String?,
@@ -74,6 +81,7 @@ class BillInfo {
 
   Map<String, dynamic> toJson() => {
         'amount': amount,
+        if (currency != null && currency!.isNotEmpty) 'currency': currency,
         'time': time?.toIso8601String(),
         'note': note,
         'category': category,
@@ -87,6 +95,12 @@ class BillInfo {
         ],
         'confidence': confidence,
       };
+
+  static String? _parseCurrency(dynamic value) {
+    if (value == null) return null;
+    final s = value.toString().trim();
+    return s.isEmpty ? null : s;
+  }
 
   static double? _parseDouble(dynamic value) {
     if (value == null) return null;

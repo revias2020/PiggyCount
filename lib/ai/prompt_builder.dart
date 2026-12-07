@@ -23,9 +23,10 @@ class PromptBuilder {
 - 同时出现应付与实付时，金额取实付（优惠后）
 
 字段说明：
-1. amount: 金额（正数）
-2. type: expense 或 income
-3. time: ISO8601（YYYY-MM-DDTHH:mm:ss），严禁 null：
+1. amount: 金额（正数，原币面值）；默认人民币
+2. currency: 可选。人民币省略或填 CNY；有外币符号时填 ISO 码（USD/HKD/JPY/EUR/GBP 等）
+3. type: expense 或 income
+4. time: ISO8601（YYYY-MM-DDTHH:mm:ss），严禁 null：
    - 明确时刻/日期 → 直接使用（仅时刻则用 {{CURRENT_DATE}} 拼完整时间）
    - 相对日期 → 基于 {{CURRENT_DATE}} 推算（昨天 -1d，前天 -2d 等）
    - 概括时段 → 早上 09:00:00、中午 12:00:00、晚上 19:00:00
@@ -36,9 +37,10 @@ class PromptBuilder {
      · 同级多个合格字段 → 取更完整者（含年月日与秒优先）
      · 禁止当作 time：自取时间、配送时间、预约时间、预计送达、取餐时间等
      · 若只有履约类时间、没有上述合格字段 → 使用 {{CURRENT_TIME}}
-4. note: 备注，必须 ≤15 字；提取商家/店铺名、商品名、用户描述，多段用 "-" 连接并极简（如「雅哈饮品旗舰店」→「雅哈」）；无则 ""
-5. category: 从分类列表选择可回写值；有子类时优先「主类-子类」，子类都不贴则填主类裸名
-6. tags: 可选。字符串组：只选语义相关的已有标签，每组最多 2 个；不相关的组不要选。新标签仅当需要创建时用 {"group":"已有字符串组名","name":"新标签"}；数值组不要填（系统按金额自动落档）。
+5. note: 备注，必须 ≤15 字；提取商家/店铺名、商品名、用户描述，多段用 "-" 连接并极简（如「雅哈饮品旗舰店」→「雅哈」）；无则 ""
+   - 交通且有起点/终点：note 必须含「起点-终点」，可再拼商家/车次；此场景可超 15 字
+6. category: 从分类列表选择可回写值；有子类时优先「主类-子类」，子类都不贴则填主类裸名
+7. tags: 可选。字符串组：只选语义相关的已有标签，每组最多 2 个；不相关的组不要选。新标签仅当需要创建时用 {"group":"已有字符串组名","name":"新标签"}；数值组不要填（系统按金额自动落档）。
 
 示例：
 "昨天中午跟同事吃饭280，晚上买黑色冲锋衣450" → [{"amount":280,"type":"expense","time":"{{CURRENT_DATE}}T12:00:00","note":"跟同事聚餐","category":"餐饮"},{"amount":450,"type":"expense","time":"{{CURRENT_DATE}}T19:00:00","note":"黑色冲锋衣","category":"购物"}]
@@ -64,6 +66,7 @@ class PromptBuilder {
     required String inputSource,
     String billGuard = '',
     String userText = '',
+    String? template,
     DateTime? now,
   }) {
     final ts = now ?? DateTime.now();
@@ -71,7 +74,7 @@ class PromptBuilder {
     final currentTime =
         '${currentDate}T${_pad(ts.hour)}:${_pad(ts.minute)}:${_pad(ts.second)}';
 
-    return defaultTemplate
+    return (template ?? defaultTemplate)
         .replaceAll('{{BILL_GUARD}}', billGuard)
         .replaceAll('{{INPUT_SOURCE}}', inputSource)
         .replaceAll('{{CURRENT_TIME}}', currentTime)
